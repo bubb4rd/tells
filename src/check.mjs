@@ -74,6 +74,7 @@ const RULES = [
   { id: "glass", category: "components", severity: "error", fix: "No backdrop-filter except over real content (menus, overlays)." },
   { id: "emoji-sparkle", category: "components", severity: "error", fix: "No emoji or sparkle icons. One consistent icon set, or none." },
   { id: "side-tab", category: "components", severity: "error", fix: "No coloured left-border stripe on a callout or an active item (as a border or an inset shadow). Use spacing, typography or the system's own surface hierarchy." },
+  { id: "stock-theme", category: "components", severity: "warn", fix: "Untouched shadcn/ui theme tokens. Replace default colour, radius and spacing tokens from style.md before building." },
   // layout
   { id: "numbered-section", category: "layout", severity: "warn", fix: "Numbered sections (\"01 / PALETTE\") are bento-by-default. Let content order carry the sequence." },
   // decoration
@@ -113,6 +114,30 @@ const DEFAULT_FONTS = [
 ];
 const FONT_RE = new RegExp(`\\b(?:${DEFAULT_FONTS.map((f) => f.replace(/ /g, "[\\s+]")).join("|")})\\b`, "g");
 const FONT_CONTEXT_RE = /font-family|fontFamily|\bfont\s*:|--font[\w-]*\s*:|fonts\.googleapis|fonts\.bunny|next\/font|@import|family=/i;
+
+const STOCK_THEME_MIN = 3;
+const STOCK_TOKEN_RE = /(--(?:foreground|card-foreground|popover-foreground|primary(?:-foreground)?|secondary(?:-foreground)?|muted(?:-foreground)?|accent(?:-foreground)?|border|input|ring))\s*:\s*([^;{}\n]+)/gi;
+const STOCK_SHADCN_VALUES = new Set([
+  // shadcn/ui v3 HSL presets (neutral, slate, zinc, stone, gray — light & dark)
+  "0 0% 3.9%", "0 0% 9%", "0 0% 96.1%", "0 0% 45.1%", "0 0% 89.8%", "0 0% 14.9%", "0 0% 63.9%", "0 0% 98%", "0 0% 83.1%",
+  "222.2 84% 4.9%", "222.2 47.4% 11.2%", "210 40% 96.1%", "210 40% 98%", "215.4 16.3% 46.9%", "214.3 31.8% 91.4%", "217.2 32.6% 17.5%", "215 20.2% 65.1%", "212.7 26.8% 83.9%",
+  "240 10% 3.9%", "240 5.9% 10%", "240 4.8% 95.9%", "240 3.8% 46.1%", "240 5.9% 90%", "240 3.7% 15.9%", "240 5% 64.9%", "240 4.9% 83.9%",
+  "20 14.3% 4.1%", "24 9.8% 10%", "60 4.8% 95.9%", "25 5.3% 44.7%", "20 5.9% 90%", "12 6.5% 15.1%", "24 5.4% 63.9%", "24 5.7% 82.9%",
+  "224 71.4% 4.1%", "220.9 39.3% 11%", "220 14.3% 95.9%", "220 8.9% 46.1%", "220 13% 91%", "215 27.9% 16.9%", "217.9 10.6% 64.9%", "216 12.2% 83.9%",
+  // shadcn/ui v4 OKLCH presets (neutral, zinc, slate, stone, gray — light & dark)
+  "oklch(0.145 0 0)", "oklch(0.205 0 0)", "oklch(0.97 0 0)", "oklch(0.556 0 0)", "oklch(0.922 0 0)", "oklch(0.708 0 0)", "oklch(0.985 0 0)", "oklch(0.269 0 0)",
+  "oklch(0.141 0.005 285.823)", "oklch(0.21 0.006 285.885)", "oklch(0.967 0.001 286.375)", "oklch(0.552 0.016 285.938)", "oklch(0.92 0.004 286.32)", "oklch(0.705 0.015 286.067)", "oklch(0.274 0.006 286.033)",
+  "oklch(0.129 0.042 264.695)", "oklch(0.208 0.042 265.755)", "oklch(0.968 0.007 247.896)", "oklch(0.554 0.046 257.417)", "oklch(0.929 0.013 255.508)", "oklch(0.704 0.04 256.788)", "oklch(0.984 0.003 247.858)", "oklch(0.279 0.041 260.031)",
+  "oklch(0.147 0.004 49.25)", "oklch(0.216 0.006 56.043)", "oklch(0.97 0.001 106.424)", "oklch(0.553 0.013 58.071)", "oklch(0.923 0.003 48.717)", "oklch(0.709 0.01 56.259)", "oklch(0.985 0.001 106.423)", "oklch(0.268 0.007 34.298)",
+  "oklch(0.13 0.028 261.692)", "oklch(0.21 0.034 264.665)", "oklch(0.967 0.003 264.542)", "oklch(0.551 0.027 264.364)", "oklch(0.928 0.006 264.531)", "oklch(0.707 0.022 261.325)", "oklch(0.985 0.002 247.839)", "oklch(0.278 0.033 256.848)",
+]);
+
+function normalizeThemeValue(raw) {
+  let v = raw.trim().replace(/\s+/g, " ").toLowerCase();
+  const hsl = /^hsl\(\s*([^)]+)\s*\)$/.exec(v);
+  if (hsl) v = hsl[1].replace(/\s*,\s*/g, " ").trim();
+  return v;
+}
 
 const ENTITIES = {
   amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", mdash: "—", ndash: "–", middot: "·",
@@ -622,6 +647,12 @@ function detectCodeLines(ctx) {
     // purple / indigo
     const p = findPurple(line);
     if (p >= 0) ctx.emit("purple-default", i, p);
+    // stock component-library theme tokens (shadcn/ui v3 & v4 presets)
+    for (const st of line.matchAll(STOCK_TOKEN_RE)) {
+      if (STOCK_SHADCN_VALUES.has(normalizeThemeValue(st[2]))) {
+        ctx.stockToken(st[1].toLowerCase(), i, st.index);
+      }
+    }
     // gradients (aggregate)
     for (const g of line.matchAll(/(?:repeating-)?(?:linear|radial|conic)-gradient\(|\bbg-(?:gradient-to|linear|radial|conic)-\w+/g)) {
       ctx.aggregate("gradient-count", i, g.index);
@@ -768,6 +799,8 @@ function auditFile(file, onlyRule, source = null) {
   const candidates = new Map(); // `${rule}:${line}` -> candidate
   const aggregates = new Map(); // rule -> [{line, col, visible, count}]
   const fontUses = new Map(); // font -> [{line, col}]
+  const stockTokenNames = new Set();
+  const stockTokenUses = [];
   const ctx = {
     ext,
     code,
@@ -790,6 +823,11 @@ function auditFile(file, onlyRule, source = null) {
       const list = fontUses.get(font) || [];
       if (!list.some((u) => u.line === line)) list.push({ line, col });
       fontUses.set(font, list);
+    },
+    stockToken(name, line, col) {
+      if (onlyRule && onlyRule !== "stock-theme") return;
+      stockTokenNames.add(name);
+      if (!stockTokenUses.some((u) => u.line === line)) stockTokenUses.push({ line, col });
     },
     aggregate(rule, line, col, fromVisible = false) {
       if (onlyRule && rule !== onlyRule) return;
@@ -875,6 +913,13 @@ function auditFile(file, onlyRule, source = null) {
     const at = covered || uses[0];
     const extra = uses.length > 1 ? `, ${uses.length} lines` : "";
     push({ rule: "default-font", line: at.line, col: at.col, message: `${font}${extra}`, fromVisible: false });
+  }
+
+  // one stock-theme hit per file when >= STOCK_THEME_MIN stock shadcn/ui preset tokens remain
+  if (stockTokenNames.size >= STOCK_THEME_MIN) {
+    const covered = stockTokenUses.find((u) => findSuppression("stock-theme", u.line));
+    const at = covered || stockTokenUses[0];
+    push({ rule: "stock-theme", line: at.line, col: at.col, message: `${stockTokenNames.size} stock tokens`, fromVisible: false });
   }
 
   // malformed suppressions

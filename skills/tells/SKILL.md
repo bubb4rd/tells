@@ -11,7 +11,10 @@ The tells repo is two folders up from this skill's base directory. Call it `TELL
 
 Read `TELLS/rules/anti-slop.md` in full. It lists what to leave out and why. The core rule: when something is banned, don't swap in its nearest neighbour. Go back to the subject and derive the choice from it.
 
-For a new design system, follow `TELLS/playbook/design-system.md`.
+Choose the positive direction before writing UI code:
+
+- **App or feature using a component library (shadcn/ui, Radix, Base UI, Tailwind):** read the project's `style.md` (or write one from `TELLS/playbook/style.md` — three references described in words for space, type and contrast, plus tokens and refusals). **Replace every default library token (font, colour, radius, shadow, spacing) before placing a single component**, then write the layout spec in words before building.
+- **New design system from scratch:** follow `TELLS/playbook/design-system.md`.
 
 ## After you build
 
@@ -30,7 +33,9 @@ node TELLS/bin/tells.mjs same <design folder> --against <your other designs>
 - If a hit is right for this subject, allow it with `tells-ok: <rule-id> <reason>` in a comment on the same line or the line above. The reason must come from the subject, not "it looks nice".
 - Don't silence a rule to get a clean run. A clean run with no exceptions is better than a clean run with many.
 
-Then review against `TELLS/playbook/review-checklist.md`, which covers what the linters can't check.
+Then screenshot at 1440, 960 and 390px and run a **baseline diff**: name 5 things in the screenshot a default page from your component library also has. Fix the untouched defaults; keep working conventions; never bolt on decorative chrome (fake HUDs, decorative telemetry, dither borders, floating pills) just to look different.
+
+Finish by reviewing against `TELLS/playbook/review-checklist.md`, which covers what the linters can't check.
 
 ## Choosing between directions
 

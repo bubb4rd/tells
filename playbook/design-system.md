@@ -59,7 +59,7 @@ Save raw outputs to `research.md`. Every claim later in the spec must trace back
    - Write a **reference table**: for each site, what it gives this system and what you leave. Borrow composition, type scale, density and image treatment wholesale where they fit. Leave their brand.
    - Build `moodboard.html`: the real captures with one line each on what exactly is good there.
    - If the subject is an operational tool, search for the *product's public face* (its site, pricing, onboarding) as well as dashboards, so the archive applies.
-2. **Off-web sources (optional, use sparingly).** You may name 2–3 artifacts from the subject's world (signage, instruments, packaging, maps) and the one concrete thing each gives: a mark, a colour with its origin. Don't build a direction around the metaphor. In our blind tests, every metaphor-led direction (triplicate forms, a share certificate, a staircase) won 0% against the reference corpus, while a product-first dashboard reached 52%. See `playbook/taste.md`.
+2. **Off-web sources (optional, describe in words).** Name 2–3 references from outside the usual web-SaaS archive (Fonts In Use, Are.na, printed matter, signage, instruments, packaging) and describe in 3–5 lines how each handles **space**, **type** and **contrast**, plus what to leave. Translating references into words before handing them to the build keeps structural principles without inviting layout cloning or a literal metaphor costume. In our blind tests, every metaphor-led direction (triplicate forms, a share certificate, a staircase) won 0% against the reference corpus, while a product-first dashboard reached 52%. See `playbook/taste.md`.
 3. **Assets.** List the real imagery the system will carry and how it gets made: photography (graded how), generated drawings or patterns from the data, traced marks, video. A system with no imagery plan isn't ready.
    - **Sourcing:** Wikimedia Commons' API works from the shell (`generator=search`, then `prop=imageinfo` with `extmetadata` for licence and artist); Unsplash and Openverse searches can be blocked or down. Record title, author, licence and URL as you download. Open every photo before using it: one file titled "surveillance camera" was a floodlight.
    - **Will it survive the treatment?** Prefer one subject with clear edges against a separable background (sky, a plain wall). Low-contrast glass and brushed steel turn to noise once dithered or shrunk.
@@ -101,9 +101,10 @@ Put the system in its own folder. Name it after what it's for, not "Adjective + 
    - One spacing scale, in multiples of the baseline.
    - At most 2–3 radii.
    - Never start `tokens.css` from another system's file. If it shares most of its colour tokens with a sibling, write the reason in `DESIGN.md` or derive new ones.
+   - If the build pulls primitives from a component library (shadcn/ui, Radix, Base UI), override every default token in its theme file from `tokens.css` *before* placing a single component.
    - One shadow rule, or none.
    - One accent meaning per colour.
-2. **`screens/`:** standalone HTML files that link `../tokens.css`. Use real content from `content.md`.
+2. **`screens/`:** standalone HTML files that link `../tokens.css`. Use real content from `content.md`, and write each screen's layout spec in words before placing components.
    - **`main.html`:** the densest real working screen (a table, form, queue, editor; whatever the job is). It must include at least one empty, loading and error state.
    - **`mobile.html`:** a *different* screen at 390px.
    - **`moment.html`:** the one place the bold move shows at full strength.
@@ -130,6 +131,7 @@ Put the system in its own folder. Name it after what it's for, not "Adjective + 
 2. **Run `tells fix <system> --strict`, `tells render <system>/screens` and `tells same <system> --against <your other systems>`.** `fix` clears the hits with one right answer. Remove every other hit, or keep it with a `tells-ok: <rule-id> <reason>` comment and list it in `DESIGN.md`. A round passes only when both exit 0.
 3. **Answer in `critique.md`, per round:**
    - Cover the logo. Could this be any other product?
+   - Name 5 things in this screenshot that a default library page (e.g. stock shadcn or a Tailwind starter) also has. For each, decide whether it's a working convention to keep or an untouched default to change — never add decorative chrome (fake HUDs, badges, texture) to hide defaults.
    - Put it next to the last system you built. Could it be its sibling? If so, which print-brief line failed to make it different?
    - Which cliché cluster is it closest to (including 6, your house style)?
    - Is the bold move in exactly one place?

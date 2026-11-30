@@ -10,7 +10,7 @@ An item comes back only if it passes the removal test: *take it out. Does the re
 
 **Don't substitute.** When something is banned, don't reach for its nearest neighbour (indigo to emerald, Inter to Space Grotesk, glass to "frosted paper", pill to 20px radius). Go back to the subject and derive a choice from it.
 
-**Don't fall back to the last winner.** These rules only take things away. With nothing positive in their place, every subject falls back to whatever survived last time (cluster 6). The positive half lives in the print brief (`playbook/design-system.md`, Phase 3): grid, type scale, measure, typeface lineage and colour role, each derived from the subject. This file is the check, and the print brief is the source.
+**Don't fall back to the last winner.** These rules only take things away. With nothing positive in their place, every subject falls back to whatever survived last time (cluster 6). The positive half lives in your one-page `style.md` (`playbook/style.md`) or, for a full system, the print brief (`playbook/design-system.md`, Phase 3): grid, type scale, measure, typeface lineage and colour role, each derived from the subject. This file is the check; those files are the source.
 
 ## How to read the tags
 
@@ -76,6 +76,7 @@ Text must stay readable on its background: 4.5:1 for normal text, 3:1 for large 
 - **Glass.** `backdrop-filter`, 10%-white borders, specular top highlights, except over real content (menus, overlays). `check:glass`
 - **Emoji or sparkle icons.** Mixed icon sets. `check:emoji-sparkle`
 - **Specimen tropes as the showcase.** Swatch grids with hex + contrast badges, type-ramp tables and "click to copy" plates. These belong in a plain reference sheet, not the main show. (judgment)
+- **Untouched library defaults.** Pulling accessible primitives from shadcn/ui, Radix or another library is fine; shipping its unedited theme presets isn't. Replace the default colour, radius, shadow and spacing tokens from `style.md` or `tokens.css` before composing a screen. `check:stock-theme`
 - **Empty people slots.** Blank or grey avatar circles, initials standing in for a photo, "John Doe", "User Name", "@username", lorem ipsum comments. A screen should read as someone already logged in, seen from their point of view. `check:placeholder-copy` `render:duplicate-avatar`
   - Give the signed-in user a fictional name and a real, licensed photo. Keep the credits next to the files.
   - Show that person in **one** place, the same on every screen. Desktop with a sidebar: a profile row at the bottom of the sidebar, with no top-right avatar. Mobile with a profile tab: the tab icon is their photo, with no header avatar. Notifications stay in the header. Account or plan switchers are separate from the profile.
@@ -138,6 +139,7 @@ Then look at the screenshots and ask:
 
 0. Show the first screen with no context. Can someone say what this company does at a glance? Every invented specific (a customer name, a scenario, a number) has to be about the subject. A freight firm's payroll on a security firm's hero is the failure this catches.
 1. Cover the logo. Could this be any other product?
-2. Which cliché cluster is this closest to, and what specifically puts it outside?
-3. Where is the boldness? Is it in **one** place?
-4. What would a senior designer remove? Remove it.
+2. Name 5 things in the screenshot a default library page (e.g. stock shadcn) also has. Fix the untouched defaults; keep working conventions; never add decorative chrome to look different.
+3. Which cliché cluster is this closest to, and what specifically puts it outside?
+4. Where is the boldness? Is it in **one** place?
+5. What would a senior designer remove? Remove it.

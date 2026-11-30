@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -132,4 +132,25 @@ test("side-tab catches a stripe drawn with an inset shadow", () => {
   writeFileSync(file, ".nav a[aria-current] { box-shadow: inset 2px 0 0 var(--accent); }\n.card { box-shadow: inset 0 0 0 1px var(--line); }\n");
   const { out } = check(file);
   assert.deepEqual(out.hits.filter((h) => h.rule === "side-tab").map((h) => h.line), [1]);
+});
+
+test("stock-theme fires on untouched v3 HSL tokens and stays quiet when re-skinned or suppressed", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "tells-stock-theme-"));
+  try {
+    const stockV3 = path.join(dir, "stock-v3.css");
+    writeFileSync(stockV3, `:root {\n  --background: 0 0% 100%;\n  --foreground: 222.2 84% 4.9%;\n  --primary: 222.2 47.4% 11.2%;\n  --border: 214.3 31.8% 91.4%;\n  --radius: 0.5rem;\n}\n`);
+    assert.ok(check(stockV3).out.hits.some((h) => h.rule === "stock-theme"));
+
+    const reskinned = path.join(dir, "reskinned.css");
+    writeFileSync(reskinned, `:root {\n  --background: oklch(1 0 0);\n  --foreground: #1c1a17;\n  --primary: #b4441c;\n  --muted-foreground: #5f584e;\n  --border: #d9d4ca;\n  --radius: 0.25rem;\n}\n`);
+    assert.deepEqual(check(reskinned).out.hits, []);
+
+    const suppressed = path.join(dir, "suppressed.css");
+    writeFileSync(suppressed, `:root {\n  --background: oklch(1 0 0);\n  /* tells-ok: stock-theme internal admin tool uses default neutral tokens */\n  --foreground: oklch(0.145 0 0);\n  --primary: oklch(0.205 0 0);\n  --border: oklch(0.922 0 0);\n}\n`);
+    const res = check(suppressed);
+    assert.deepEqual(res.out.hits, []);
+    assert.deepEqual(res.out.allowed.map((a) => a.rule), ["stock-theme"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

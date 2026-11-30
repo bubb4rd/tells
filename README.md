@@ -32,7 +32,7 @@
 
 <p align="center"><img src="docs/assets/hero.png" alt="One brief, a repair desk screen for a bike shop's staff, built three ways. Default output, a dark purple screen with a gradient headline and glass cards, is struck through in red pencil: check finds gradient-text, glass and 11 more, and same calls it cluster-glow-void. The build from taste-skill, a beige three-pane app in navy, is struck through too: render finds nested-cards and low-contrast. The screen built with tells breaks no rules and is shown large: Spoke and Chain&#39;s repair desk, with a stand schedule for three mechanics, all fourteen bikes on the floor with job, mechanic, status and due time, quotes waiting on customers, and parts due in."></p>
 
-A tell is the mark that gives a screen away as default output: the uppercase eyebrow over every heading, the purple gradient, the pill buttons, the three cards with icons in tinted squares, "Get started →". tells names them, catches the ones a machine can catch, and rewrites the ones with a single correct fix.
+A tell is the mark that gives a screen away as default output: the uppercase eyebrow over every heading, the purple gradient, the pill buttons, the untouched shadcn theme tokens, the three cards with icons in tinted squares, "Get started →". tells names them, catches the ones a machine can catch, and rewrites the ones with a single correct fix.
 
 - **A rule set** ([`rules/anti-slop.md`](rules/anti-slop.md)) that names each tell and says what to do instead.
 - **Two linters.** `tells check` reads HTML, CSS, JSX, TSX and MDX source, and scripts that build HTML in strings. `tells render` loads pages in headless Chrome and checks contrast, overflow, tap targets, headings and images, and the layouts that give a screen away: eyebrow labels, stat strips, cards inside cards.
@@ -42,7 +42,7 @@ A tell is the mark that gives a screen away as default output: the uppercase eye
 - **A reference library.** `tells refs` keeps the shipped screens whose finish you want to reach, each with why it's good. Choosing them is how your taste gets in.
 - **A sameness check.** `tells same` catches a design that lands on one of the five cliché looks, on your own house style, or on a copy of a sibling.
 - **Numbers for taste.** `tells measure` profiles a rendered screen (what leads it and how big, how much the first screen holds, how many sizes and colours carry it) so you can compare it with shipped work.
-- **A playbook** ([`playbook/`](playbook)) for building a design system from a subject, reviewing it, and measuring taste.
+- **A playbook** ([`playbook/`](playbook)) for supplying the positive half: a one-page [`style.md`](playbook/style.md) fast path for apps using a component library, a full [`design-system.md`](playbook/design-system.md) workflow, a review checklist, and measuring taste ([`taste.md`](playbook/taste.md)).
 
 It's built for product UI, the dashboards, tools and apps people use every day, and it runs on plain Node with no dependencies.
 
@@ -296,7 +296,7 @@ tells measure ./dist/index.html https://plausible.io/plausible.io --shots shots/
 ## Rules
 
 <details open>
-<summary><b><code>tells check</code></b>: 31 rules on source</summary>
+<summary><b><code>tells check</code></b>: 32 rules on source</summary>
 
 <!-- rules:check -->
 | Rule | Severity | Category | `tells fix` | Fix |
@@ -324,6 +324,7 @@ tells measure ./dist/index.html https://plausible.io/plausible.io --shots shots/
 | `glass` | error | components |  | No backdrop-filter except over real content (menus, overlays). |
 | `emoji-sparkle` | error | components |  | No emoji or sparkle icons. One consistent icon set, or none. |
 | `side-tab` | error | components |  | No coloured left-border stripe on a callout or an active item (as a border or an inset shadow). Use spacing, typography or the system's own surface hierarchy. |
+| `stock-theme` | warn | components |  | Untouched shadcn/ui theme tokens. Replace default colour, radius and spacing tokens from style.md before building. |
 | `numbered-section` | warn | layout |  | Numbered sections ("01 / PALETTE") are bento-by-default. Let content order carry the sequence. |
 | `glow-blur` | error | decoration |  | Remove blurred blobs, orbs and radial glows. |
 | `ambient-motion` | error | motion |  | No ambient looping motion. One purposeful transition tied to a user action, gated by prefers-reduced-motion. |
@@ -431,7 +432,7 @@ The rules came out of blind pairwise picks between generated designs and profess
 1. Rules you can check (contrast, tap targets, pills, eyebrows) moved results. Rules about feel ("looks templated") didn't, and an LLM judge using them marked down plain, finished UI.
 2. Left alone, a generator drifts back to whatever won last time. Banning a look isn't enough; every replacement needs a reason from the subject.
 
-So the linters enforce the checkable half, and each exception has to be written down. [`taste.md`](playbook/taste.md) has the method and the evidence.
+So the linters enforce the checkable half, each exception has to be written down, and [`playbook/style.md`](playbook/style.md) or [`playbook/design-system.md`](playbook/design-system.md) supplies the positive direction. [`taste.md`](playbook/taste.md) has the method and the evidence.
 
 ## Claude Code
 
