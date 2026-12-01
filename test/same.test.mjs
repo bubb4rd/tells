@@ -91,6 +91,12 @@ test("tokenless HTML automatically fingerprints in Chrome and catches cliché cl
   assert.equal(code, 1);
 });
 
+test("a page colour under a grid or gradient overlay is still read as the page colour", { skip: skipChrome }, () => {
+  const { designs } = same(path.join(rdir, "grid-dark.html"), "--no-siblings");
+  assert.equal(designs[0].axes.page, "dark neutral");
+  assert.deepEqual(rules(designs[0]), ["cluster-acid-dark"]);
+});
+
 test("rendered house style compares colour-role and layout axes across tokenless HTML designs", { skip: skipChrome }, () => {
   const { designs } = same(path.join(rdir, "house"));
   const d = byName(designs);

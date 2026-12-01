@@ -1074,9 +1074,27 @@ function inPageAudit(viewportWidth, mode = "audit") {
   const STATUS_CLASS = /\b(?:ok|warn|warning|err|error|danger|success|positive|negative|alert)\b/i;
 
   const pageEl = document.querySelector("main") || document.body;
-  const rawPage = effectiveBg(pageEl) || effectiveBg(document.body) || [255, 255, 255, 1];
+  // effectiveBg gives up at a background-image, so a near-black page under a grid or a gradient read as white.
+  // Take the solid colour under the image, or the mean of an opaque gradient's stops. A photo still has no colour.
+  const underImage = (el) => {
+    for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+      const cs = getComputedStyle(cur);
+      const bg = parseColor(cs.backgroundColor);
+      if (bg[3] >= 0.9) return bg;
+      const img = cs.backgroundImage;
+      if (!img || img === "none") continue;
+      if (/url\(/i.test(img)) return null;
+      const stops = (img.match(/(?:rgba?|hsla?|color|oklch|oklab|lab|lch)\([^()]*\)|#[0-9a-f]{3,8}\b/gi) || []).map(parseColor);
+      if (stops.length && stops.every((c) => c[3] >= 0.9)) return [0, 1, 2].map((i) => stops.reduce((a, c) => a + c[i], 0) / stops.length).concat(1);
+    }
+    return null;
+  };
+  const rawPage = effectiveBg(pageEl) || effectiveBg(document.body) || underImage(pageEl) || [255, 255, 255, 1];
   const fpPage = [Math.round(rawPage[0]), Math.round(rawPage[1]), Math.round(rawPage[2])];
   const pageLum = luminance(fpPage);
+  // What sits behind an element whose own background can't be read (it is over a gradient or a photo).
+  // blend() needs the alpha: without it every accent and hairline on such a page came out as NaN.
+  const pageBg = fpPage.concat(1);
 
   const inkBuckets = new Map();
   const lineBuckets = new Map();
@@ -1202,7 +1220,7 @@ function inPageAudit(viewportWidth, mode = "audit") {
     // Background colour role & accents
     const ownBg = parseColor(cs.backgroundColor);
     if (ownBg[3] > 0.05) {
-      const pBg = effectiveBg(el.parentElement) || fpPage;
+      const pBg = effectiveBg(el.parentElement) || pageBg;
       const eff = blend(ownBg, pBg);
       const h = rgbToHsl(eff);
       if (!isStatusEl) recordAccent(eff, fArea);
@@ -1224,7 +1242,7 @@ function inPageAudit(viewportWidth, mode = "audit") {
       if (bw >= 0.5 && bw <= 2.5) {
         const bc = parseColor(cs[`border${side}Color`]);
         if (bc[3] > 0.05) {
-          const pBg = effectiveBg(el.parentElement) || fpPage;
+          const pBg = effectiveBg(el.parentElement) || pageBg;
           const eff = blend(bc, pBg);
           const len = side === "Top" || side === "Bottom" ? rect.width : rect.height;
           if (len >= 24) addBucket(lineBuckets, eff, len);
