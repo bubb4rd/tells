@@ -44,7 +44,10 @@ export const ANGLES = [
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "design";
 const stamp = () => new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 13);
 
-export function prompts(brief, n) {
+/** On 28 shipped product pages the largest text on the first screen ran 1.4 to 3.5 times body size; every variant built from angles ran 4.5 to 13 (playbook/taste.md). A landing page's hero is allowed its scale. */
+const SCALE = "\n- Keep the largest text on the first screen within about 3.5 times the body size, as shipped product screens do. Hierarchy comes from position, weight and order as well as size.";
+
+export function prompts(brief, n, { page = "product" } = {}) {
   const template = fs.readFileSync(path.join(HERE, "make.prompt.md"), "utf8");
   return Array.from({ length: n }, (_, i) =>
     template
@@ -52,6 +55,7 @@ export function prompts(brief, n) {
       .replaceAll("{{n}}", String(n))
       .replaceAll("{{brief}}", brief)
       .replaceAll("{{angle}}", ANGLES[i % ANGLES.length])
+      .replaceAll("{{scale}}", page === "product" ? SCALE : "")
       .replaceAll("{{tells}}", TELLS),
   );
 }
@@ -326,7 +330,7 @@ export async function run(argv = process.argv.slice(2)) {
       process.exit(2);
     }
   }
-  const texts = refs.length ? studyPrompts(brief, n, refs, { page, assets: Boolean(assets), current: currentName, style: Boolean(flags.style) }) : prompts(brief, n);
+  const texts = refs.length ? studyPrompts(brief, n, refs, { page, assets: Boolean(assets), current: currentName, style: Boolean(flags.style) }) : prompts(brief, n, { page });
   const dirs = texts.map((_, i) => path.join(out, `v${i + 1}`));
   for (const [i, dir] of dirs.entries()) {
     fs.mkdirSync(dir, { recursive: true });
