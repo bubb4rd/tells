@@ -1106,6 +1106,11 @@ function inPageAudit(viewportWidth, mode = "audit") {
   let fpGlass = false;
   let fpGlow = false;
   let fpItalic = false;
+  let fpItalicAccent = false;
+  let fpMonoCaps = 0;
+  let fpNumbered = 0;
+  let fpClock = false;
+  let fpLeadPx = 0;
   let maxStructuralArea = 0;
   let tintedSurfaceArea = 0;
   let totalChromaticArea = 0;
@@ -1273,6 +1278,16 @@ function inPageAudit(viewportWidth, mode = "audit") {
     if (directText) {
       const fg = parseColor(cs.color);
       const fam = firstFamily(cs.fontFamily);
+      // What the whole-page looks are made of (src/same.mjs): labels in mono caps, numbered labels, a clock in
+      // the header, the biggest text on the first screen, and one italic word in a headline.
+      const inCode = Boolean(el.closest("pre, code, kbd, samp"));
+      const caps = cs.textTransform === "uppercase" || (directText === directText.toUpperCase() && /[A-Z]{3}/.test(directText));
+      if (!inCode && caps && directText.length <= 48 && isMonoFamily(cs.fontFamily)) fpMonoCaps++;
+      if (!inCode && /^[(\[]?0\d{1,2}[)\]]?(?:\s*[\/—–.·](?:\s|$)|\s*$)/.test(directText)) fpNumbered++;
+      if (rect.top < 200 && /\b\d{1,2}:\d{2}(?::\d{2}\b|(?::\d{2})?\s*(?:[AP]M\s+)?(?!AM\b|PM\b)(?:[A-Z]{2,5}|GMT[+-]\d+|UTC[+-]\d+)\b)/.test(directText)) fpClock = true;
+      if (fArea > 0 && directText.length >= 2) fpLeadPx = Math.max(fpLeadPx, parseFloat(cs.fontSize) || 0);
+      const head = el.closest("h1, h2");
+      if (head && head !== el && cs.fontStyle === "italic" && getComputedStyle(head).fontStyle !== "italic") fpItalicAccent = true;
       if (/^h[1-3]$/.test(tag)) {
         if (fam) displayFontCounts.set(fam, (displayFontCounts.get(fam) || 0) + directText.length);
         if (cs.fontStyle === "italic") fpItalic = true;
@@ -1396,6 +1411,11 @@ function inPageAudit(viewportWidth, mode = "audit") {
     panel: topPanel ? { radius: Number(topPanel[0]), bg: topPanel[1], border: topPanel[2] } : null,
   };
 
+  // Body size: the median of running text, or what <body> is set to on a page with none. Never under 14px,
+  // so a page whose only running text is small labels doesn't inflate the ratio.
+  const fpSizes = [...bodySizes].sort((a, b) => a - b);
+  const fpBody = Math.max(14, fpSizes.length ? fpSizes[Math.floor(fpSizes.length / 2)] : parseFloat(getComputedStyle(document.body).fontSize) || 16);
+
   const fingerprint = {
     system,
     page: fpPage,
@@ -1409,6 +1429,11 @@ function inPageAudit(viewportWidth, mode = "audit") {
     glass: fpGlass,
     glow: fpGlow,
     italic: fpItalic,
+    italicAccent: fpItalicAccent,
+    monoCaps: fpMonoCaps,
+    numbered: fpNumbered,
+    clock: fpClock,
+    leadRatio: fpLeadPx && fpBody ? +(fpLeadPx / fpBody).toFixed(2) : null,
     colourRole,
     layout,
     ok: docDirectives,

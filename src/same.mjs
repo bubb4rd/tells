@@ -9,7 +9,8 @@
  * checks each one against the rest.
  *
  * Three checks:
- *   1. The cliché clusters in rules/anti-slop.md §3 (warm paper, acid dark, neo-Swiss, glow void, soft commerce).
+ *   1. The cliché clusters in rules/anti-slop.md §3 (warm paper, acid dark, neo-Swiss, glow void, soft commerce,
+ *      and the two whole-page looks: the serif edition and the studio portfolio).
  *   2. Your house style: the look most of a design's siblings share, found per axis
  *      (page, ink, hairline, accent, typeface, radius — plus colour-role and layout when rendered).
  *      Siblings are the other designs beside it plus anything passed with --against.
@@ -41,6 +42,8 @@ export const RULES = [
   { id: "cluster-neo-swiss", severity: "error", fix: "Zero radius, hairline rules, condensed grotesk and red with blue is cluster 3. Keep the grid only if the subject's own documents use it." },
   { id: "cluster-glow-void", severity: "error", fix: "A dark void with glass, glow and violet or coral washes is cluster 4. Remove the effects and start from the subject's real materials." },
   { id: "cluster-soft-commerce", severity: "error", fix: "Putty, forest green or brass, pills and italic serif notes is cluster 5. Derive the palette from the products themselves." },
+  { id: "cluster-serif-edition", severity: "error", fix: "A display serif, one italic word in the accent colour and mono caps labels is cluster 7, on any ground. Set the headline in one style, in the subject's own words, and write the labels as plain metadata." },
+  { id: "cluster-studio-portfolio", severity: "error", fix: "Off-white, a giant headline, numbered mono labels and a clock in the header is cluster 8: where a generator lands when told not to look generic. Aim for specific, not minimal. Give the headline's room to the work or the product." },
   { id: "house-style", severity: "error", fix: "This matches your house style: the look most of your other designs share, or the design named with --house. Derive it from this subject, or write why this subject earns it." },
   { id: "token-copy", severity: "error", fix: "Six or more colour tokens copied from a sibling. Every colour needs an origin in this subject." },
 ];
@@ -324,6 +327,7 @@ function features(src, flagTheme = null) {
   return {
     name: src.name,
     file: display(src.tokens),
+    ...lookFeatures(all),
     props,
     page, ink, line, accents, accentHues, body, displayFam,
     bodyClass: typeClass(body),
@@ -338,6 +342,38 @@ function features(src, flagTheme = null) {
     rendered: false,
     text: all,
   };
+}
+
+// What the whole-page looks (clusters 7 and 8) are made of, read from source. The rendered fingerprint
+// measures the same five on the page (src/render.mjs).
+const MONO_DECL = /font(?:-family)?\s*:[^;}]*(?:mono\b|monospace|courier|menlo|consolas|var\(--[\w-]*mono[\w-]*\))/i;
+const GIANT_PX = 128; // 8 times a 16px body: shipped product screens lead at 1.4 to 3.5 (playbook/taste.md)
+const LEAD_RATIO = 8;
+
+/** The largest size a font-size value can reach at 1440px wide, in px. */
+function maxFontPx(value) {
+  const clamp = /clamp\(\s*[^,]+,\s*[^,]+,\s*([^)]+)\)/.exec(value);
+  const px = (v) => [...v.matchAll(/([\d.]+)(px|rem|em|vw)\b/g)].map(([, n, u]) => (u === "px" ? +n : u === "vw" ? +n * 14.4 : +n * 16));
+  return Math.max(0, ...px(clamp ? clamp[1] : value));
+}
+
+function lookFeatures(all) {
+  const blocks = all.match(/\{[^{}]*\}/g) ?? [];
+  const monoCaps =
+    blocks.some((b) => MONO_DECL.test(b) && /text-transform\s*:\s*uppercase/i.test(b)) ||
+    /class(?:Name)?\s*=\s*["'`][^"'`]*\bfont-mono\b[^"'`]*\buppercase\b|class(?:Name)?\s*=\s*["'`][^"'`]*\buppercase\b[^"'`]*\bfont-mono\b/.test(all);
+  const giantLead =
+    [...all.matchAll(/font-size\s*:\s*([^;}]+)/g)].some((m) => maxFontPx(m[1]) >= GIANT_PX) ||
+    /\btext-(?:9xl|\[(?:1[3-9]\d|[2-9]\d\d)px\]|\[(?:9|[1-9]\d)(?:\.\d+)?vw\])/.test(all);
+  const numbered = (all.match(/>\s*[(\[]?0\d{1,2}[)\]]?(?:\s*(?:[\/—–.·]|&mdash;|&ndash;|&middot;)(?:\s|<)|\s*<)/g) ?? []).length >= 2;
+  const clock =
+    /\b\d{1,2}:\d{2}:\d{2}\s*(?!AM\b|PM\b)[A-Z]{2,5}\b/.test(all) ||
+    /(?:class|id)\s*=\s*["'][^"']*\b(?:clock|local-?time)\b/i.test(all) ||
+    (/toLocaleTimeString|\.getHours\(\)|timeStyle|hour\s*:\s*["']2-digit/.test(all) && /setInterval|requestAnimationFrame/.test(all));
+  const italicAccent =
+    /<h[12]\b[^>]*>(?:(?!<\/h[12]>)[\s\S]){0,400}?<(?:em|i)\b/i.test(all) ||
+    /\bh[12]\s+(?:em|i|span|\.[\w-]+)\s*\{[^}]*font-style\s*:\s*italic/i.test(all);
+  return { monoCaps, giantLead, numbered, clock, italicAccent };
 }
 
 function featuresFromFingerprint(src, fp, staticFeat = null) {
@@ -363,6 +399,11 @@ function featuresFromFingerprint(src, fp, staticFeat = null) {
     glass: Boolean(fp.glass || staticFeat?.glass),
     glow: Boolean(fp.glow || staticFeat?.glow),
     italic: Boolean(fp.italic || staticFeat?.italic),
+    italicAccent: Boolean(fp.italicAccent || staticFeat?.italicAccent),
+    monoCaps: fp.monoCaps != null ? fp.monoCaps >= 3 : Boolean(staticFeat?.monoCaps),
+    numbered: fp.numbered != null ? fp.numbered >= 2 : Boolean(staticFeat?.numbered),
+    clock: Boolean(fp.clock || staticFeat?.clock),
+    giantLead: fp.leadRatio != null ? fp.leadRatio >= LEAD_RATIO : Boolean(staticFeat?.giantLead),
     colourRole: fp.colourRole ?? null,
     layout: fp.layout ?? null,
     rendered: true,
@@ -427,6 +468,11 @@ const warmPaper = (c) => {
   return h >= 25 && h <= 65 && s >= 0.12 && spread(c.rgb) >= 6;
 };
 const hasAccent = (f, test) => f.accents.some(test);
+const offWhite = (c) => {
+  if (!c?.rgb) return false;
+  const { l } = hsl(c.rgb);
+  return l >= 0.9 && l <= 0.985 && spread(c.rgb) <= 16;
+};
 
 const CLUSTERS = [
   {
@@ -479,14 +525,47 @@ const CLUSTERS = [
       "italic serif": (f) => f.italic && (f.displayClass === "serif" || f.bodyClass === "serif"),
     },
   },
+  // 7 and 8 are whole-page looks: type, labels and scale, on whatever colours.
+  {
+    id: "cluster-serif-edition",
+    key: "serif headline",
+    // On cream it is cluster 1, and that says it. On near-black it would also read as cluster 2: one name is enough.
+    unless: ["cluster-warm-paper"],
+    replaces: ["cluster-acid-dark"],
+    tests: {
+      "serif headline": (f) => f.displayClass === "serif",
+      "italic accent word": (f) => f.italicAccent,
+      "mono caps labels": (f) => f.monoCaps,
+      "one accent": (f) => f.accentHues.length === 1,
+    },
+  },
+  {
+    id: "cluster-studio-portfolio",
+    key: "off-white page",
+    tests: {
+      "off-white page": (f) => offWhite(f.page),
+      "giant headline": (f) => f.giantLead,
+      "mono caps labels": (f) => f.monoCaps,
+      "numbered labels": (f) => f.numbered,
+      "clock in the header": (f) => f.clock,
+    },
+  },
 ];
 
 function clusterHits(f) {
-  return CLUSTERS.map((c) => {
+  const hits = CLUSTERS.map((c) => {
     const matched = Object.entries(c.tests).filter(([, t]) => t(f)).map(([name]) => name);
     const req = c.keys ?? [c.key];
     return { id: c.id, matched, total: Object.keys(c.tests).length, hit: req.every((k) => matched.includes(k)) && matched.length >= 3 };
   });
+  // One page, one name: a look that is another cluster's special case doesn't count twice.
+  const byId = new Map(hits.map((h) => [h.id, h]));
+  for (const c of CLUSTERS) {
+    if (!byId.get(c.id).hit) continue;
+    if (c.unless?.some((id) => byId.get(id).hit)) byId.get(c.id).hit = false;
+    else for (const id of c.replaces ?? []) byId.get(id).hit = false;
+  }
+  return hits;
 }
 
 // ---------------------------------------------------------------------------
@@ -725,7 +804,7 @@ function print(results, paint) {
       const note = h ? paint.dim(same ? `  = house (${h.share})` : `  house: ${h.bucket}`) : "";
       out.push(`    ${(same ? paint.yellow("●") : paint.dim("○"))} ${axis.padEnd(pad)} ${bucket ?? paint.dim("not found")}${note}`);
     }
-    const near = [...r.clusters].sort((a, b) => b.matched.length - a.matched.length)[0];
+    const near = [...r.clusters].sort((a, b) => Number(b.hit) - Number(a.hit) || b.matched.length - a.matched.length)[0];
     if (near?.matched.length >= 2) out.push(paint.dim(`    nearest cluster: ${near.id} (${near.matched.length}/${near.total}: ${near.matched.join(", ")})`));
     if (!r.house) out.push(paint.dim(r.isHouse ? "    this is the house design" : `    house style: needs ${MIN_HISTORY}+ sibling designs; pass more with --against, or name one with --house`));
     for (const h of r.hits) out.push(`    ${paint.red("[error]")} ${h.rule.padEnd(22)} ${h.detail}`);
