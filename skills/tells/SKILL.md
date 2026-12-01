@@ -28,7 +28,7 @@ node TELLS/bin/tells.mjs same <design folder> --against <your other designs>
 
 - `fix` rewrites the hits that have one right answer (`transition: all`, pills, bounce easing, arrow suffixes, a missing reduced-motion guard, placeholder names), then prints the same report as `check` for what's left. Everything left needs a decision from the subject. Make it yourself; don't stop to ask.
 - `check` reads source (HTML, CSS, JSX, TSX, MDX). It's the same report without the rewrites.
-- `same` compares the design's tokens with the five cliché clusters and with your other designs. If it lands on one, derive the surface, type and colour again from the subject.
+- `same` compares the design with the cliché clusters (five palettes and two whole-page looks: the serif edition and the studio portfolio) and with your other designs. If it lands on one, derive the surface, type and colour again from the subject. Stripping everything down is not the fix: the studio portfolio is where that lands.
 - `render` loads pages in headless Chrome at 1440, 960 and 390px and checks contrast, overflow, tap targets, headings and broken images.
 - If a hit is right for this subject, allow it with `tells-ok: <rule-id> <reason>` in a comment on the same line or the line above. The reason must come from the subject, not "it looks nice".
 - Don't silence a rule to get a clean run. A clean run with no exceptions is better than a clean run with many.

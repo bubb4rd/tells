@@ -69,7 +69,7 @@ Save raw outputs to `research.md`. Every claim later in the spec must trace back
 
 Write `directions.md` with three genuinely different directions. Each one has:
 - **Thesis:** one sentence, in plain words.
-- **The one bold move:** where all the boldness goes. Everything else is quiet. ("Spend your boldness in one place.")
+- **The one bold move:** where all the boldness goes. Everything else is quiet. ("Spend your boldness in one place.") It is something a user would describe to someone else. A bigger headline isn't one, and neither is a scroll fade or a hover lift.
 - **Print brief.** This is the positive half of anti-slop: where the look comes from. Derive each line from the subject's own printed matter or content shape, and give its source. "Clean" and "modern" are not sources.
   - **Type lineage:** the printed tradition this subject's own documents come from, and the face picked from it, with two rejected. For example, a race programme points to condensed grotesques and tabular figures; a field guide to a book serif with small caps; a shop docket to a sturdy grotesk. A face from the default list (`rules/anti-slop.md` §2) needs this reason more than any other.
   - **Type scale:** a named ratio (1.2, 1.333, 1.5, or one measured from a source document) and the 4–6 sizes actually used. Say where the one big jump in scale sits, and what position, weight or colour carries the hierarchy alongside it.
@@ -130,10 +130,10 @@ Put the system in its own folder. Name it after what it's for, not "Adjective + 
 1. **Screenshot** every screen with headless Chrome at 1440×900, 1280×800 and 390×844. Save them to `shots/round-N/`. Open them and look.
 2. **Run `tells fix <system> --strict`, `tells render <system>/screens` and `tells same <system> --against <your other systems>`.** `fix` clears the hits with one right answer. Remove every other hit, or keep it with a `tells-ok: <rule-id> <reason>` comment and list it in `DESIGN.md`. A round passes only when both exit 0.
 3. **Answer in `critique.md`, per round:**
-   - Cover the logo. Could this be any other product?
+   - Put a competitor's logo on it. Does anything look wrong? If nothing does, the subject never made it onto the page.
    - Name 5 things in this screenshot that a default library page (e.g. stock shadcn or a Tailwind starter) also has. For each, decide whether it's a working convention to keep or an untouched default to change — never add decorative chrome (fake HUDs, badges, texture) to hide defaults.
    - Put it next to the last system you built. Could it be its sibling? If so, which print-brief line failed to make it different?
-   - Which cliché cluster is it closest to (including 6, your house style)?
+   - Which cliché cluster is it closest to (including 6, your house style, and 8, the overcorrection)?
    - Is the bold move in exactly one place?
    - What's the weakest screen?
    - Is anything told in words that the user would rather see (a shape, a position, a quantity, a progress)? Show it, and cut the words it replaces.
