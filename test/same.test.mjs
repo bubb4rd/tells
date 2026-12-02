@@ -105,6 +105,14 @@ test("the studio portfolio is caught on the rendered page: giant headline, mono 
   assert.equal(code, 1);
 });
 
+test("a cream serif page with a giant headline and numbered labels is cluster 1, not the studio portfolio too", () => {
+  const dirTmp = mkdtempSync(path.join(tmpdir(), "tells-same-"));
+  const file = path.join(dirTmp, "index.html");
+  writeFileSync(file, `<style>:root { --paper: #f4efe6; --ink: #1b1a17; --accent: #c4512b; --font-display: "Canela", serif; }\nh1 { font-size: clamp(48px, 9vw, 132px); }</style>\n<h1>Houses for slow days</h1>\n<span>01</span><h3>Homes</h3><span>02</span><h3>Interiors</h3>\n`);
+  assert.deepEqual(rules(same(file, "--no-render").designs[0]), ["cluster-warm-paper"]);
+  rmSync(dirTmp, { recursive: true, force: true });
+});
+
 test("a serif edition on cream is cluster 1, not two clusters", () => {
   const dirTmp = mkdtempSync(path.join(tmpdir(), "tells-same-"));
   const file = path.join(dirTmp, "tokens.css");

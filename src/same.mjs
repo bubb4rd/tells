@@ -400,8 +400,9 @@ function featuresFromFingerprint(src, fp, staticFeat = null) {
     glow: Boolean(fp.glow || staticFeat?.glow),
     italic: Boolean(fp.italic || staticFeat?.italic),
     italicAccent: Boolean(fp.italicAccent || staticFeat?.italicAccent),
-    monoCaps: fp.monoCaps != null ? fp.monoCaps >= 3 : Boolean(staticFeat?.monoCaps),
-    numbered: fp.numbered != null ? fp.numbered >= 2 : Boolean(staticFeat?.numbered),
+    // The page only shows what is visible at load: labels inside a scroll reveal are still in the source.
+    monoCaps: fp.monoCaps >= 3 || Boolean(staticFeat?.monoCaps),
+    numbered: fp.numbered >= 2 || Boolean(staticFeat?.numbered),
     clock: Boolean(fp.clock || staticFeat?.clock),
     giantLead: fp.leadRatio != null ? fp.leadRatio >= LEAD_RATIO : Boolean(staticFeat?.giantLead),
     colourRole: fp.colourRole ?? null,
@@ -542,6 +543,8 @@ const CLUSTERS = [
   {
     id: "cluster-studio-portfolio",
     key: "off-white page",
+    // Cream with a book serif is cluster 1 whatever the headline's size.
+    unless: ["cluster-warm-paper"],
     tests: {
       "off-white page": (f) => offWhite(f.page),
       "giant headline": (f) => f.giantLead,
