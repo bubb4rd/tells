@@ -68,6 +68,21 @@ test("tells-ok for render, same, consistent and click rules is accepted by check
   assert.ok(renderFile.hits.some((h) => h.rule === "ok-reason"), "bare tells-ok on render rule should still flag ok-reason");
 });
 
+test("availability lines, a header clock and parenthesised section numbers are caught; a log of timestamps isn't", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "tells-check-"));
+  const studio = path.join(dir, "studio.html");
+  writeFileSync(studio, `<header><span>Now booking, Q1 2027</span>\n<span>Stockholm 14:32:07 CET</span></header>\n<h2>(01) About</h2>\n<p>Available for select projects from March.</p>\n`);
+  const lines = (out, rule) => out.hits.filter((h) => h.rule === rule).map((h) => h.line);
+  const a = check(studio).out;
+  assert.deepEqual(lines(a, "status-theatre"), [1, 4]);
+  assert.deepEqual(lines(a, "decorative-data"), [2]);
+  assert.deepEqual(lines(a, "numbered-section"), [3]);
+  const log = path.join(dir, "log.html");
+  writeFileSync(log, `<table>\n${["14:32:07 UTC", "14:32:09 UTC", "14:33:41 UTC", "14:35:02 UTC"].map((t) => `<tr><td>${t}</td><td>GET /orders 200</td></tr>`).join("\n")}\n</table>\n<p>Booked for 2 April (12) and paid.</p>\n`);
+  assert.deepEqual(check(log).out.hits, []);
+  rmSync(dir, { recursive: true, force: true });
+});
+
 test("an eyebrow class and a fake countdown are caught however they're styled", () => {
   const dir = mkdtempSync(path.join(tmpdir(), "tells-check-"));
   const file = path.join(dir, "league.html");

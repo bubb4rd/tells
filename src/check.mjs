@@ -50,7 +50,7 @@ const RULES = [
   // copy
   { id: "eyebrow-copy", category: "copy", severity: "error", fix: "Drop the eyebrow. If the info matters, put it in the heading or a real metadata line the reader uses." },
   { id: "decorative-data", category: "copy", severity: "warn", fix: "Keep data only if the screen's user reads and acts on it; invented precision is texture." },
-  { id: "status-theatre", category: "copy", severity: "error", fix: "Remove LIVE/BETA/NEW badges and status lines on things that have no status." },
+  { id: "status-theatre", category: "copy", severity: "error", fix: "Remove LIVE/BETA/NEW badges, availability lines (\"Now booking\") and status lines on things that have no status." },
   { id: "fake-shortcut", category: "copy", severity: "error", fix: "Remove ⌘K / ↵ hints unless the shortcut actually exists." },
   { id: "dot-triplet", category: "copy", severity: "error", fix: "Tagline rhythm (\"Fast · Secure · Simple\"). Write a sentence that says what it is." },
   { id: "dot-separator", category: "copy", severity: "warn", fix: "Dot + label reads as an eyebrow. Make it a real metadata line or cut it." },
@@ -76,7 +76,7 @@ const RULES = [
   { id: "side-tab", category: "components", severity: "error", fix: "No coloured left-border stripe on a callout or an active item (as a border or an inset shadow). Use spacing, typography or the system's own surface hierarchy." },
   { id: "stock-theme", category: "components", severity: "warn", fix: "Untouched shadcn/ui theme tokens. Replace default colour, radius and spacing tokens from style.md before building." },
   // layout
-  { id: "numbered-section", category: "layout", severity: "warn", fix: "Numbered sections (\"01 / PALETTE\") are bento-by-default. Let content order carry the sequence." },
+  { id: "numbered-section", category: "layout", severity: "warn", fix: "Numbered sections (\"01 / PALETTE\", \"(02) Work\") are bento-by-default. Let content order carry the sequence." },
   // decoration
   { id: "glow-blur", category: "decoration", severity: "error", fix: "Remove blurred blobs, orbs and radial glows." },
   // motion
@@ -101,7 +101,7 @@ const OTHER_TOOL_RULES = new Set([
   "duplicate-avatar", "skipped-heading", "missing-focus-ring",
   // same
   "cluster-warm-paper", "cluster-acid-dark", "cluster-neo-swiss", "cluster-glow-void",
-  "cluster-soft-commerce", "house-style", "token-copy",
+  "cluster-soft-commerce", "cluster-serif-edition", "cluster-studio-portfolio", "house-style", "token-copy",
   // consistent
   "drift-typeface", "drift-heading", "drift-page", "drift-panel", "one-shape", "drift-shell", "drift-accent",
   // click
@@ -661,8 +661,12 @@ function detectCodeLines(ctx) {
 }
 
 const SPEC_ADJ_RE = /\b(?:high-voltage|surgical|razor-sharp|calibrated|stunning|premium|cutting-edge|world-class|seamless(?:ly)?|effortless(?:ly)?|pixel-perfect|next-gen(?:eration)?|blazing(?:ly)?[- ]fast)\b/i;
-const STATUS_PHRASE_RE = /all systems (?:are )?operational|now in beta|commissions open|systems? nominal|\b\d{1,2}:\d{2}(?::\d{2})?\s+(?:to|until|till)\s+(?:close|closing|start|drop|go|launch|kick-?off|lock)\b/i;
+const STATUS_PHRASE_RE = /all systems (?:are )?operational|now in beta|commissions open|open for commissions|now booking|booking (?:for )?Q[1-4]\b|available for (?:new |select |freelance )?(?:projects|work|commissions)\b|accepting new (?:clients|projects)\b|systems? nominal|\b\d{1,2}:\d{2}(?::\d{2})?\s+(?:to|until|till)\s+(?:close|closing|start|drop|go|launch|kick-?off|lock)\b/i;
 const STATUS_BADGE_RE = /^[●•◉·○\s]*(?:LIVE|BETA|NEW|ALPHA|Live|Beta|Alpha)$/;
+// A clock with seconds and a zone ("14:32:07 CET") or a film timecode ("00:00:01:08"). A page full of them is a
+// log, and the user reads it; one or two is a header ornament.
+const CLOCK_RE = /\b\d{1,2}:\d{2}:\d{2}\s*(?!AM\b|PM\b)[A-Z]{2,5}\b|\b\d{2}:\d{2}:\d{2}:\d{2}\b/;
+const CLOCK_LINES = 2;
 const CTA_RE = /^(?:Get started|Learn more|Explore|Read more|See more|Discover more|Browse)\b/i;
 const PLACEHOLDER_COPY_RE = /\b(?:john\s+doe|jane\s+doe|lorem\s+ipsum|dolor\s+sit\s+amet|user\s+name|acme\s+(?:corp|inc|co))\b|@username\b/i;
 const EMOJI_RE = /\p{Emoji_Presentation}|\p{Extended_Pictographic}️|[✦✧✶✷✸✹✺❇❈⁂]/u;
@@ -682,6 +686,7 @@ function dotGroups(segments) {
 }
 
 function detectVisible(ctx) {
+  const clockLines = ctx.visible.filter((segments) => CLOCK_RE.test(segments.join(" "))).length;
   ctx.visible.forEach((segments, i) => {
     if (!segments.length) return;
     const text = segments.join(" ");
@@ -707,7 +712,7 @@ function detectVisible(ctx) {
     }
     if ((m = /FIG\.?\s*\d|\d+°\s*\d+(?:\.\d+)?\s*[′']|\[[A-Z]{2,}[._:-][A-Z0-9._:-]+\]|\b\d{2}\.\d{2,}%|\b[A-Z]{3}\s+\d{2}:\d{2}:\d{2}\b/i.exec(text))) {
       emit("decorative-data", m.index);
-    }
+    } else if (clockLines <= CLOCK_LINES && (m = CLOCK_RE.exec(text))) emit("decorative-data", m.index);
     if ((m = STATUS_PHRASE_RE.exec(text))) emit("status-theatre", m.index);
     if ((m = SPEC_ADJ_RE.exec(text))) emit("spec-adjective", m.index);
     if ((m = PLACEHOLDER_COPY_RE.exec(text))) emit("placeholder-copy", m.index);
@@ -715,7 +720,7 @@ function detectVisible(ctx) {
       const at = Math.max(0, text.indexOf(seg));
       // a lone arrow is a key or an icon (<kbd>→</kbd>), not a suffix
       if (/\S\s*[→⟶➔➜➝➞↗»›]\s*$|^[→⟶➔➜]\s+\D/.test(seg) && !/\d\s*→\s*\d/.test(seg)) emit("arrow-suffix", at);
-      if (/^(?:§\s*)?\d{2}\s*(?:\/|\||—|–)\s+\S|^§\s*\d|^\d{2}\.\s+\p{Lu}/u.test(seg)) emit("numbered-section", at);
+      if (/^(?:§\s*)?\d{2}\s*(?:\/|\||—|–)\s+\S|^§\s*\d|^\d{2}\.\s+\p{Lu}|^[(\[]0\d{1,2}[)\]](?:\s|$)/u.test(seg)) emit("numbered-section", at);
       if (/^[—–]\s*\p{Lu}{3,}|^[●•·]\s*\p{Lu}{2,}/u.test(seg)) emit("eyebrow-copy", at);
       if (STATUS_BADGE_RE.test(seg)) emit("status-theatre", at);
       if (CTA_RE.test(seg) && seg.split(/\s+/).length <= 6) emit("generic-cta", at);

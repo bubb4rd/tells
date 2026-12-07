@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { RULES } from "../src/same.mjs";
@@ -89,6 +90,35 @@ test("tokenless HTML automatically fingerprints in Chrome and catches cliché cl
   assert.equal(designs[0].rendered, true);
   assert.deepEqual(rules(designs[0]), ["cluster-glow-void"]);
   assert.equal(code, 1);
+});
+
+test("a page colour under a grid or gradient overlay is still read as the page colour", { skip: skipChrome }, () => {
+  const { designs } = same(path.join(rdir, "grid-dark.html"), "--no-siblings");
+  assert.equal(designs[0].axes.page, "dark neutral");
+  assert.deepEqual(rules(designs[0]), ["cluster-acid-dark"]);
+});
+
+test("the studio portfolio is caught on the rendered page: giant headline, mono caps, numbered labels, a clock", { skip: skipChrome }, () => {
+  const { code, designs } = same(path.join(rdir, "studio-portfolio.html"), "--no-siblings");
+  assert.deepEqual(rules(designs[0]), ["cluster-studio-portfolio"]);
+  assert.equal(designs[0].hits[0].detail, "off-white page, giant headline, mono caps labels, numbered labels, clock in the header");
+  assert.equal(code, 1);
+});
+
+test("a cream serif page with a giant headline and numbered labels is cluster 1, not the studio portfolio too", () => {
+  const dirTmp = mkdtempSync(path.join(tmpdir(), "tells-same-"));
+  const file = path.join(dirTmp, "index.html");
+  writeFileSync(file, `<style>:root { --paper: #f4efe6; --ink: #1b1a17; --accent: #c4512b; --font-display: "Canela", serif; }\nh1 { font-size: clamp(48px, 9vw, 132px); }</style>\n<h1>Houses for slow days</h1>\n<span>01</span><h3>Homes</h3><span>02</span><h3>Interiors</h3>\n`);
+  assert.deepEqual(rules(same(file, "--no-render").designs[0]), ["cluster-warm-paper"]);
+  rmSync(dirTmp, { recursive: true, force: true });
+});
+
+test("a serif edition on cream is cluster 1, not two clusters", () => {
+  const dirTmp = mkdtempSync(path.join(tmpdir(), "tells-same-"));
+  const file = path.join(dirTmp, "tokens.css");
+  writeFileSync(file, `:root { --paper: #f4f1ea; --ink: #1b1a17; --accent: #c4512b; --font-display: "Canela", serif; --mono: "Berkeley Mono", monospace; }\nh1 em { font-style: italic; }\n.meta { font-family: var(--mono); text-transform: uppercase; }\n`);
+  assert.deepEqual(rules(same(file).designs[0]), ["cluster-warm-paper"]);
+  rmSync(dirTmp, { recursive: true, force: true });
 });
 
 test("rendered house style compares colour-role and layout axes across tokenless HTML designs", { skip: skipChrome }, () => {

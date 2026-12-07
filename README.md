@@ -40,14 +40,14 @@ A tell is the mark that gives a screen away as default output: the uppercase eye
 - **A loop with no picks.** `tells make` builds several variants of a brief in parallel with an agent, fixes them, and chooses one with `tells pick`, by checks and not by a taste score. Give it a reference screen and each agent studies that screen's finish before it builds.
 - **Products, not just screens.** `tells make --product` builds a product's system first, stops once for you to approve it, then builds every screen on it. `tells consistent` checks that the screens still read as one system.
 - **A reference library.** `tells refs` keeps the shipped screens whose finish you want to reach, each with why it's good. Choosing them is how your taste gets in.
-- **A sameness check.** `tells same` catches a design that lands on one of the five cliché looks, on your own house style, or on a copy of a sibling.
+- **A sameness check.** `tells same` catches a design that lands on one of the seven cliché looks, on your own house style, or on a copy of a sibling.
 - **Numbers for taste.** `tells measure` profiles a rendered screen (what leads it and how big, how much the first screen holds, how many sizes and colours carry it) so you can compare it with shipped work.
 - **A playbook** ([`playbook/`](playbook)) for supplying the positive half: a one-page [`style.md`](playbook/style.md) fast path for apps using a component library, a full [`design-system.md`](playbook/design-system.md) workflow, a review checklist, and measuring taste ([`taste.md`](playbook/taste.md)).
 
 It's built for product UI, the dashboards, tools and apps people use every day, and it runs on plain Node with no dependencies.
 
 > [!NOTE]
-> tells is early (0.1). The rules come from 2,286 blind picks by one designer. They're strong leads about one person's taste and solid evidence about the method. [`taste.md`](playbook/taste.md) says what that does and doesn't prove.
+> tells is early (0.3). The rules come from 2,286 blind picks by one designer. They're strong leads about one person's taste and solid evidence about the method. [`taste.md`](playbook/taste.md) says what that does and doesn't prove.
 
 ## Install
 
@@ -197,7 +197,7 @@ Copy, colour, type and layout need a decision about the subject. Those stay in t
 
 A screen can pass every rule and still be the look you shipped last time. Left alone, a generator drifts back to whatever won before, and banning one look only moves it to the next default. `tells same` reads a design's `:root` tokens when present—or fingerprints the rendered page in headless Chrome when passed `--rendered`, a live URL, or a Tailwind/inline-style HTML page without `:root` tokens—and checks three things:
 
-- **The cliché clusters.** Warm paper with a book serif, near-black with one acid accent, neo-Swiss, a glowing dark void, and soft commerce. These are clusters 1 to 5 in [`rules/anti-slop.md`](rules/anti-slop.md#3-colour-the-cliché-clusters).
+- **The cliché clusters.** Five palettes: warm paper with a book serif, near-black with one acid accent, neo-Swiss, a glowing dark void, and soft commerce. Two whole-page looks, on any colours: the serif edition (a display serif, one italic accent word, mono caps labels) and the studio portfolio (off-white, a giant headline, numbered mono labels, a clock in the header), which is where a generator lands when told not to look generic. These are clusters 1 to 5, 7 and 8 in [`rules/anti-slop.md`](rules/anti-slop.md#3-colour-the-cliché-clusters). A cluster counts at three shared features.
 - **Your house style.** On six static axes (page, ink, hairline, accent, typeface and radius)—plus two rendered axes (**colour role**: `monochrome`, `accent-dots`, `tinted-surfaces` or `structural-field`; and **layout**: `canvas-overlay`, `sidebar-main`, `split-pane`, `centered-hero`, `card-grid`, `top-nav-workspace` or `single-column`)—it finds the bucket most of a design's siblings share, and flags a design that matches the house across them (5 of 6 static, 6 of 8 rendered). Siblings are the other designs in the same folder, plus any you pass with `--against`. `--house <design>` compares with one design instead, such as the one that won last time.
 - **Token copies.** Six or more colour tokens with a sibling's name and value.
 
@@ -303,7 +303,7 @@ tells measure ./dist/index.html https://plausible.io/plausible.io --shots shots/
 |---|---|---|---|---|
 | `eyebrow-copy` | error | copy |  | Drop the eyebrow. If the info matters, put it in the heading or a real metadata line the reader uses. |
 | `decorative-data` | warn | copy |  | Keep data only if the screen's user reads and acts on it; invented precision is texture. |
-| `status-theatre` | error | copy |  | Remove LIVE/BETA/NEW badges and status lines on things that have no status. |
+| `status-theatre` | error | copy |  | Remove LIVE/BETA/NEW badges, availability lines ("Now booking") and status lines on things that have no status. |
 | `fake-shortcut` | error | copy |  | Remove ⌘K / ↵ hints unless the shortcut actually exists. |
 | `dot-triplet` | error | copy |  | Tagline rhythm ("Fast · Secure · Simple"). Write a sentence that says what it is. |
 | `dot-separator` | warn | copy |  | Dot + label reads as an eyebrow. Make it a real metadata line or cut it. |
@@ -325,7 +325,7 @@ tells measure ./dist/index.html https://plausible.io/plausible.io --shots shots/
 | `emoji-sparkle` | error | components |  | No emoji or sparkle icons. One consistent icon set, or none. |
 | `side-tab` | error | components |  | No coloured left-border stripe on a callout or an active item (as a border or an inset shadow). Use spacing, typography or the system's own surface hierarchy. |
 | `stock-theme` | warn | components |  | Untouched shadcn/ui theme tokens. Replace default colour, radius and spacing tokens from style.md before building. |
-| `numbered-section` | warn | layout |  | Numbered sections ("01 / PALETTE") are bento-by-default. Let content order carry the sequence. |
+| `numbered-section` | warn | layout |  | Numbered sections ("01 / PALETTE", "(02) Work") are bento-by-default. Let content order carry the sequence. |
 | `glow-blur` | error | decoration |  | Remove blurred blobs, orbs and radial glows. |
 | `ambient-motion` | error | motion |  | No ambient looping motion. One purposeful transition tied to a user action, gated by prefers-reduced-motion. |
 | `bounce-easing` | error | motion | yes | No bounce/overshoot easing (cubic-bezier y outside [0,1] or non-zero spring bounce). Use ease-out or cubic-bezier(0.2, 0, 0, 1). |
@@ -376,7 +376,7 @@ tells measure ./dist/index.html https://plausible.io/plausible.io --shots shots/
 </details>
 
 <details>
-<summary><b><code>tells same</code></b>: 7 rules on a design's tokens</summary>
+<summary><b><code>tells same</code></b>: 9 rules on a design's tokens</summary>
 
 <!-- rules:same -->
 | Rule | Severity | Fix |
@@ -386,6 +386,8 @@ tells measure ./dist/index.html https://plausible.io/plausible.io --shots shots/
 | `cluster-neo-swiss` | error | Zero radius, hairline rules, condensed grotesk and red with blue is cluster 3. Keep the grid only if the subject's own documents use it. |
 | `cluster-glow-void` | error | A dark void with glass, glow and violet or coral washes is cluster 4. Remove the effects and start from the subject's real materials. |
 | `cluster-soft-commerce` | error | Putty, forest green or brass, pills and italic serif notes is cluster 5. Derive the palette from the products themselves. |
+| `cluster-serif-edition` | error | A display serif, one italic word in the accent colour and mono caps labels is cluster 7, on any ground. Set the headline in one style, in the subject's own words, and write the labels as plain metadata. |
+| `cluster-studio-portfolio` | error | Off-white, a giant headline, numbered mono labels and a clock in the header is cluster 8: where a generator lands when told not to look generic. Aim for specific, not minimal. Give the headline's room to the work or the product. |
 | `house-style` | error | This matches your house style: the look most of your other designs share, or the design named with --house. Derive it from this subject, or write why this subject earns it. |
 | `token-copy` | error | Six or more colour tokens copied from a sibling. Every colour needs an origin in this subject. |
 <!-- /rules:same -->
